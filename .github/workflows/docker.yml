@@ -33,7 +33,7 @@ jobs:
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
-          password: ${{ secrets.GHCR_TOKEN }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push
         uses: docker/build-push-action@v5
@@ -41,9 +41,9 @@ jobs:
           context: .
           push: true
           # Multi-arch manifest. Skipping linux/arm/v7 (Pi 3 / 32-bit
-          # Pi Zero W) — audience too small to justify the test surface,
+          # Pi Zero Win) — audience too small to justify the test surface,
           # and several deps (DuckDB) don't publish 32-bit ARM prebuilts.
           platforms: linux/amd64,linux/arm64
           tags: |
-            ghcr.io/traceapps/nutritrace:latest
-            ghcr.io/traceapps/nutritrace:${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/nutritrace:latest
+            ghcr.io/${{ github.repository_owner }}/nutritrace:${{ github.sha }}
