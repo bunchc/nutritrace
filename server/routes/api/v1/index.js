@@ -7,7 +7,11 @@ import { Router } from 'express';
 import { bearerAuth } from '../../../middleware/bearer-auth.js';
 import meRouter from './me.js';
 import foodsRouter from './foods.js';
+import mealsRouter from './meals.js';
 import workoutsRouter from './workouts.js';
+import diaryRouter from './diary.js';
+import activityRouter from './activity.js';
+import fastsRouter from './fasts.js';
 
 const router = Router();
 
@@ -17,6 +21,10 @@ router.use(bearerAuth);
 
 router.use('/me', meRouter);
 router.use('/foods', foodsRouter);
+router.use('/meals', mealsRouter);
 router.use('/workouts', workoutsRouter);
+router.use('/diary', diaryRouter);
+router.use('/activity', activityRouter);
+router.use('/fasts', fastsRouter);
 
 export default router;
