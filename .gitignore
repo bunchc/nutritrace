@@ -28,6 +28,11 @@ Thumbs.db
 # Bind mount data (DB + uploads live on the host, not in git)
 data/
 
+# SQLite database files (dev/test instances)
+*.db
+*.db-shm
+*.db-wal
+
 # Editor
 .vscode/
 .idea/

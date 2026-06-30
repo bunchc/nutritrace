@@ -66,6 +66,94 @@ router.get('/:id', requireScope('read:foods'), wrap((req, res) => {
   res.json(_toWire(row));
 }));
 
+router.post('/', requireScope('write:foods'), wrap((req, res) => {
+  const userId = req.apiUser.id;
+  const { name, brand, nutrition, portion, unit, category, barcode, notes, img_url } = req.body;
+
+  if (!name || typeof name !== 'string' || !name.trim()) {
+    return res.status(400).json({ error: 'name is required', code: 'validation_error' });
+  }
+
+  const nutritionJson = JSON.stringify(
+    nutrition && typeof nutrition === 'object' ? nutrition : {}
+  );
+
+  const r = db.prepare(
+    `INSERT INTO foods (user_id, name, brand, nutrition, portion, unit, category, barcode, notes, img_url, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
+  ).run(
+    userId,
+    name.trim(),
+    brand || null,
+    nutritionJson,
+    typeof portion === 'number' ? portion : 100,
+    unit || 'g',
+    category || null,
+    barcode || null,
+    notes || null,
+    img_url || null,
+  );
+
+  const created = db.prepare(`SELECT * FROM foods WHERE id = ?`).get(r.lastInsertRowid);
+  return res.status(201).json(_toWire(created));
+}));
+
+router.put('/:id', requireScope('write:foods'), wrap((req, res) => {
+  const userId = req.apiUser.id;
+  const id = Number(req.params.id);
+  if (!Number.isFinite(id)) {
+    return res.status(404).json({ error: 'Not found', code: 'not_found' });
+  }
+
+  const existing = db.prepare(
+    `SELECT * FROM foods WHERE id = ? AND user_id = ? AND deleted_at IS NULL`
+  ).get(id, userId);
+  if (!existing) {
+    return res.status(404).json({ error: 'Not found', code: 'not_found' });
+  }
+
+  const { name, brand, nutrition, portion, unit, category, barcode, notes, img_url } = req.body;
+
+  const updatedName = name !== undefined ? String(name).trim() : existing.name;
+  const updatedBrand = brand !== undefined ? (brand || null) : existing.brand;
+  const updatedNutrition = nutrition !== undefined
+    ? JSON.stringify(typeof nutrition === 'object' && nutrition !== null ? nutrition : {})
+    : existing.nutrition;
+  const updatedPortion = portion !== undefined ? portion : existing.portion;
+  const updatedUnit = unit !== undefined ? (unit || 'g') : existing.unit;
+  const updatedCategory = category !== undefined ? (category || null) : existing.category;
+  const updatedBarcode = barcode !== undefined ? (barcode || null) : existing.barcode;
+  const updatedNotes = notes !== undefined ? (notes || null) : existing.notes;
+  const updatedImgUrl = img_url !== undefined ? (img_url || null) : existing.img_url;
+
+  db.prepare(
+    `UPDATE foods SET name=?, brand=?, nutrition=?, portion=?, unit=?, category=?, barcode=?, notes=?, img_url=?, updated_at=datetime('now')
+     WHERE id = ? AND user_id = ?`
+  ).run(updatedName, updatedBrand, updatedNutrition, updatedPortion, updatedUnit,
+        updatedCategory, updatedBarcode, updatedNotes, updatedImgUrl, id, userId);
+
+  const updated = db.prepare(`SELECT * FROM foods WHERE id = ?`).get(id);
+  return res.json(_toWire(updated));
+}));
+
+router.delete('/:id', requireScope('write:foods'), wrap((req, res) => {
+  const userId = req.apiUser.id;
+  const id = Number(req.params.id);
+  if (!Number.isFinite(id)) {
+    return res.status(404).json({ error: 'Not found', code: 'not_found' });
+  }
+
+  const r = db.prepare(
+    `UPDATE foods SET deleted_at = datetime('now') WHERE id = ? AND user_id = ? AND deleted_at IS NULL`
+  ).run(id, userId);
+
+  if (r.changes === 0) {
+    return res.status(404).json({ error: 'Not found', code: 'not_found' });
+  }
+
+  return res.json({ ok: true });
+}));
+
 /**
  * Internal-row → wire-format mapper.
  *
