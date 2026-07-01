@@ -716,4 +716,27 @@ try {
   if (f + m > 0) console.log(`[db] backfilled sodium/salt on ${f} foods + ${m} meals`);
 } catch {}
 
+// ── Body composition table ─────────────────────────────────────────────────
+// Stores scale-derived or manually-entered body composition snapshots.
+// Separate from diary.body_stats (which covers weight measurements/girth)
+// so that body-comp data can be queried independently with proper SQL types.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS body_composition (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id      INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    date         TEXT NOT NULL,
+    weight_lbs   REAL,
+    bmi          REAL,
+    body_fat_pct REAL,
+    muscle_pct   REAL,
+    water_pct    REAL,
+    notes        TEXT,
+    source       TEXT NOT NULL DEFAULT 'manual',
+    created_at   TEXT DEFAULT (datetime('now')),
+    updated_at   TEXT DEFAULT (datetime('now')),
+    UNIQUE(user_id, date)
+  );
+  CREATE INDEX IF NOT EXISTS idx_body_comp_user_date ON body_composition(user_id, date);
+`);
+
 export default db;

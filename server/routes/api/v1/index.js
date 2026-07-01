@@ -12,6 +12,7 @@ import workoutsRouter from './workouts.js';
 import diaryRouter from './diary.js';
 import activityRouter from './activity.js';
 import fastsRouter from './fasts.js';
+import bodyCompositionRouter from './body-composition.js';
 
 const router = Router();
 
@@ -26,5 +27,6 @@ router.use('/workouts', workoutsRouter);
 router.use('/diary', diaryRouter);
 router.use('/activity', activityRouter);
 router.use('/fasts', fastsRouter);
+router.use('/body-composition', bodyCompositionRouter);
 
 export default router;
